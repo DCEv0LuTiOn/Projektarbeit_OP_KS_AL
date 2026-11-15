@@ -8,7 +8,7 @@ def main():
     if not bus.connect():
         return
 
-    # Füge ein Servo mit ID 1 hinzu
+    # Füge ein Servo mit ID 1 bis 18 hinzu
     for i in range(1, 18):
         servo:AX12AServo = bus.add_servo(dxl_id=i)
         servo.enable_torque()  # Aktiviere das Drehmoment für das Servo
