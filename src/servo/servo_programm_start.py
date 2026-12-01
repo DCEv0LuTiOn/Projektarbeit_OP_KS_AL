@@ -1,5 +1,5 @@
 from servo.dynamixelBus import DynamixelBus
-from dcs import *
+from src.dcs import ProgrammschrittDC
 
 class ProgrammStart:
 
