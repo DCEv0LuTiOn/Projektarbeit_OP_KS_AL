@@ -70,7 +70,29 @@ def create_Programmschritt(schritt: ProgrammschrittDC | list[ProgrammschrittDC] 
         create_Log_message(LogeintragDC(typ="FEHLER", nachricht="Fehler beim Anlegen des Programmschritts."))
 
 
+def  get_all_programs()-> list[ProgrammDC]:
+    """Diese Funktion gibt uns eine Liste aller Programme  zurück z.B. Für die Auswahl auf der Webseite der Programme"""
 
+    sql = "Select * from programm ORDER BY name ASC;"
+    return execute_select_dc_list(sql, ProgrammDC)
+
+def  get_letzte_durchlaeufe()-> list[ProgrammdurchlaufDC]:
+    """Diese Funktion gibt uns eine Liste aller durchegeführten Programme  zurück. Für die anzeige auf der Webseite"""
+
+    sql = "Select * from programmdurchlauf;"
+    return execute_select_dc_list(sql, ProgrammdurchlaufDC)
+
+def  get_letzte_logs()-> list[LogeintragDC]:
+    """Diese Funktion gibt uns eine Liste der letzten Logs  zurück. Für die anzeige auf der Webseite"""
+
+    sql = "Select * from logeintrag;"
+    return execute_select_dc_list(sql, LogeintragDC)
+
+def get_program_by_id(programm_id: int) -> ProgrammDC | None:
+    """Gibt ein einzelnes Programm anhand seiner ID zurück."""
+    
+    sql = "SELECT * FROM programm WHERE programm_id = :id;"
+    return execute_select_dc(sql, ProgrammDC, {"id": programm_id})
 
 # ---------------------------------------------------------------------------
 # Hilfsfunktionen
@@ -122,7 +144,7 @@ def get_table_primary_keys(connection, table_name) -> list[str]:
 # ---------------------------------------------------------------------------
 # Lesen (SELECT)
 # ---------------------------------------------------------------------------
-def execute_select_dc_list(sql: str, dc_class, wheres: dict) -> list[object]:
+def execute_select_dc_list(sql: str, dc_class, wheres: dict | None=None) -> list[object]:
     """
     Führt ein SELECT aus und gibt das Ergebnis als Liste von Dataclass-Objekten
     zurück (eine Dataclass pro Ergebniszeile).
@@ -139,6 +161,8 @@ def execute_select_dc_list(sql: str, dc_class, wheres: dict) -> list[object]:
 
         # closing() sorgt dafür, dass der Cursor am Ende wieder geschlossen wird.
         with closing(connection.cursor()) as cursor:
+            if wheres == None:
+                wheres = {}
             cursor.execute(sql, wheres)
 
             # Spaltennamen des SELECTs aus der Cursor-Beschreibung holen
@@ -154,7 +178,7 @@ def execute_select_dc_list(sql: str, dc_class, wheres: dict) -> list[object]:
             return results
 
 
-def execute_select_dc(sql: str, dc_class, wheres: dict) -> object:
+def execute_select_dc(sql: str, dc_class, wheres: dict | None=None) -> object:
     """
     Wie execute_select_dc_list, liefert aber nur die erste Zeile als einzelnes
     Dataclass-Objekt zurück, oder None, wenn nichts gefunden wurde.

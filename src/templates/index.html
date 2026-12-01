@@ -4,98 +4,152 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Robotis-PI Steuerung</title>
+    <!-- Einbindung des Stylesheets aus dem static-Ordner -->
     <link rel="stylesheet" href="../static/style.css">
 </head>
 <body>
 
+    <!-- Kopfbereich mit Logo, Titel und Link zur Anleitung -->
     <header>
         <div>
             <img src="../static/Robotis_PI_Logo.png" alt="Logo">
             <span>Robotis-PI Steuerung</span>
         </div>
-        <a href="#" class="btn btn-secondary">Anleitung herunterladen</a>
+        <a href="https://tools.pdf24.org/de/pdf-zusammenfuegen" class="btn btn-secondary">Anleitung herunterladen</a>
     </header>
 
     <main>
-        <!-- Linke Spalte -->
+        <!-- ==================== LINKE SPALTE (STEUERUNG) ==================== -->
         <section>
             
-            <button class="notaus">NOT-AUS</button>
+            <!-- Eigenes Formular für den NOT-AUS, damit er unabhängig von der Programmauswahl sofort auslöst -->
+            <form action="/not-aus" method="POST">
+                <button type="submit" name="programe_butten" value="not_aus" class="notaus">NOT-AUS</button>
+            </form>
 
+            <!-- Karte für Programmauswahl, Beschreibung, Zyklen und Start/Stop -->
             <div class="card">
-                <h2>Programmauswahl</h2>
-                
-                <div class="input-icon">
-                    <span>📋</span>
-                    <select>
-                        <option>Programm wählen...</option>
-                        <option>P1 - Initialisierung</option>
-                        <option>P2 - Routine A</option>
-                    </select>
-                </div>
+                <!-- Gemeinsames Formular: schickt bei Dropdown-Wechsel UND bei Start/Stop alle Daten an "/" -->
+                <form action="/" method="POST">
+                    <h2>Programmauswahl</h2>
+                    
+                    <div class="input-icon">
+                        <span>📋</span>
+                        <!-- onchange sendet das Formular sofort ab, sobald ein Programm gewählt wird -->
+                        <select name="programm_id" onchange="this.form.submit()">
+                            <option value="">Programm wählen...</option>
+                            <!-- Schleife über alle Programme aus der Datenbank -->
+                            {% for programm in programme %}
+                                <!-- 'selected' sorgt dafür, dass die Auswahl nach dem Neuladen erhalten bleibt -->
+                                <option value="{{ programm.programm_id }}" {% if ausgewaehlt and programm.programm_id == ausgewaehlt.programm_id %}selected{% endif %}>
+                                    {{ programm.name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
 
-                <div class="program-details">
-                    Hier erscheint die detaillierte Beschreibung des Programms. 
-                    Dieser Bereich wächst automatisch mit, je nachdem ob hier nur ein kurzer Satz 
-                    oder eine sehr lange, komplexe Beschreibung eingefügt wird.
-                </div>
+                    <!-- Dynamische Programmbeschreibung -->
+                    <div class="program-details">
+                        {% if ausgewaehlt %}
+                            {{ ausgewaehlt.beschreibung }}
+                        {% else %}
+                            Bitte ein Programm auswählen, um die Beschreibung anzuzeigen.
+                        {% endif %}
+                    </div>
 
-                <label>
-                    <input type="checkbox" id="endless">
-                    <span>Endlosschleife</span>
-                </label>
+                    <!-- Checkbox für Endlosschleife (name="endless" ist wichtig für request.form in Python) -->
+                    <label>
+                        <input type="checkbox" id="endless" name="endless">
+                        <span>Endlosschleife</span>
+                    </label>
 
-                <input type="number" placeholder="Anzahl Zyklen">
+                    <!-- Eingabefeld für die Anzahl der Durchläufe -->
+                    <input type="number" name="programm_zyklen" min="1" placeholder="Anzahl Zyklen">
 
-                <div class="btn-grid">
-                    <button class="btn btn-success">Start</button>
-                    <button class="btn btn-danger">Stop</button>
-                </div>
+                    <!-- Start- und Stop-Buttons mit demselben 'name', aber unterschiedlichen 'value'-Werten -->
+                    <div class="btn-grid">
+                        <button type="submit" name="start_stop" value="start" class="btn btn-success">Start</button>
+                        <button type="submit" name="start_stop" value="stop" class="btn btn-danger">Stop</button>
+                    </div>
+                </form>
             </div>
 
+            <!-- Schnellstart-Buttons für häufig genutzte Programme -->
             <div class="card quick-programs">
                 <h2>Häufige Programme</h2>
-                <div class="btn-grid">
-                    <button class="btn btn-outline">P1</button>
-                    <button class="btn btn-outline">P2</button>
-                    <button class="btn btn-outline">P3</button>
-                    <button class="btn btn-outline">P4</button>
-                </div>
+                <form action="/haufige-programme" method="POST">
+                    <div class="btn-grid">
+                        <button type="submit" name="programe_butten" value="p1" class="btn btn-outline">P1</button>
+                        <button type="submit" name="programe_butten" value="p2" class="btn btn-outline">P2</button>
+                        <button type="submit" name="programe_butten" value="p3" class="btn btn-outline">P3</button>
+                        <button type="submit" name="programe_butten" value="p4" class="btn btn-outline">P4</button>
+                    </div>
+                </form>
             </div>
 
         </section>
 
-        <!-- Rechte Spalte -->
+        <!-- ==================== RECHTE SPALTE (ANZEIGE & LOGS) ==================== -->
         <section>
 
+            <!-- Live-Statusanzeige (wird über das status-Dictionary aus server.py gesteuert) -->
             <div class="card status">
                 <h2>Status / Systemzustand</h2>
                 <div class="btn-grid">
-                    <div class="running">
-                        <i></i> Programm läuft...
-                    </div>
-                    <div class="idle">
-                        <i></i> Kein Fehler
-                    </div>
+                    <!-- Kasten 1: Läuft das Programm gerade? -->
+                    {% if status.laeuft %}
+                        <div class="running">
+                            <i></i> Programm läuft...
+                        </div>
+                    {% else %}
+                        <div class="idle">
+                            <i></i> Bereit / Gestoppt
+                        </div>
+                    {% endif %}
+
+                    <!-- Kasten 2: Liegt ein Fehler oder Not-Aus vor? -->
+                    {% if status.fehler %}
+                        <div class="running" style="background-color: #fee2e2; color: #b91c1c;">
+                            <i></i> {{ status.fehler_text }}
+                        </div>
+                    {% else %}
+                        <div class="idle">
+                            <i></i> {{ status.fehler_text }}
+                        </div>
+                    {% endif %}
                 </div>
             </div>
 
-            <!-- Log-Listen einfach als <ul> Liste -->
+            <!-- Liste der letzten Programmdurchläufe aus der Tabelle 'programmdurchlauf' -->
             <div class="card logs">
                 <h2>Anzahl Programmdurchläufe</h2>
                 <ul>
-                    <li><span class="badge">Durchlauf 1</span> Erfolgreich abgeschlossen (12s)</li>
-                    <li><span class="badge">Durchlauf 2</span> Erfolgreich abgeschlossen (11s)</li>
-                    <li><span class="badge">Durchlauf 3</span> Erfolgreich abgeschlossen (12s)</li>
+                    {% for d in durchlaeufe %}
+                        <li>
+                            <span class="badge">Durchlauf {{ d.durchlauf_id }}</span>
+                            {{ d.status or "Läuft..." }} ({{ d.anzahl_zyklen_abgeschlossen }}/{{ d.anzahl_zyklen_geplant }} Zyklen)
+                        </li>
+                    {% else %}
+                        <!-- Wird angezeigt, solange noch keine Durchläufe in der Datenbank stehen -->
+                        <li>Noch keine Programmdurchläufe vorhanden.</li>
+                    {% endfor %}
                 </ul>
             </div>
 
+            <!-- Liste der letzten Systemmeldungen aus der Tabelle 'logeintrag' -->
             <div class="card logs">
                 <h2>Programm-Log</h2>
                 <ul>
-                    <li><span class="badge info">INFO</span> System gestartet</li>
-                    <li><span class="badge info">INFO</span> Verbindung hergestellt</li>
-                    <li><span class="badge warn">WARN</span> Spannung leicht unter Sollwert</li>
+                    {% for log in logs %}
+                        <li>
+                            <!-- log.typ.lower() macht aus "INFO" oder "WARN" die passende CSS-Klasse -->
+                            <span class="badge {{ log.typ.lower() }}">{{ log.typ }}</span>
+                            {{ log.nachricht }}
+                        </li>
+                    {% else %}
+                        <!-- Wird angezeigt, solange noch keine Logs in der Datenbank stehen -->
+                        <li>Keine Log-Einträge vorhanden.</li>
+                    {% endfor %}
                 </ul>
             </div>
 
