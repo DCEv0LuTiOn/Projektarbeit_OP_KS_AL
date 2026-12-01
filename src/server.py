@@ -1,4 +1,3 @@
-from datetime import datetime
 import database
 from pathlib import Path
 from flask import Flask, render_template, request, redirect
@@ -75,13 +74,6 @@ def bhaufige_programme():
     elif butten == "p4":
         print("Button P4 wurde geklickt")
     return redirect("/")
-
-
-
-def current_time() -> str:
-    """Aktueller Zeitpunkt als ISO-Text (SQLite speichert Datum/Zeit als Text)."""
-    return  datetime.now().isoformat(timespec="seconds")
-
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
