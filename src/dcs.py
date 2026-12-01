@@ -1,10 +1,10 @@
 from dataclasses import dataclass, field
-import datetime
+from datetime import datetime
 from typing import Optional
 
 def current_time() -> str:
     """Aktueller Zeitpunkt als ISO-Text (SQLite speichert Datum/Zeit als Text)."""
-    return  datetime.now().isoformat(timespec="seconds")
+    return datetime.now().isoformat(timespec="seconds")
 
 # ---------------------------------------------------------------------------
 # Dataclasses (eine pro Tabelle)
