@@ -1,4 +1,4 @@
-from dynamixelBus import DynamixelBus
+from servo.dynamixelBus import DynamixelBus
 from dcs import *
 
 class ProgrammStart:
