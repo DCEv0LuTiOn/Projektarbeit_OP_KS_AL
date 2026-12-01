@@ -3,10 +3,11 @@ from dcs import ProgrammschrittDC
 
 class ProgrammStart:
 
+    bus: DynamixelBus
     def __init__(self):
-        bus = DynamixelBus()
+        self.bus = DynamixelBus()
             
-        if not bus.init_servos():
+        if not self.bus.init_servos():
             return
         
 
