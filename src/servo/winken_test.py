@@ -1,4 +1,4 @@
-from dynamixelBus import DynamixelBus, AX12AServo
+from servo.dynamixelBus import DynamixelBus, AX12AServo
 
 
 def main():

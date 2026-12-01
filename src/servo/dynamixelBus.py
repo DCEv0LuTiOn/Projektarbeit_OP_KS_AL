@@ -1,6 +1,6 @@
 import sys
 from dynamixel_sdk import PortHandler, PacketHandler
-from ax12_servo import AX12AServo
+from servo.ax12_servo import AX12AServo
 
 
 class DynamixelBus:
