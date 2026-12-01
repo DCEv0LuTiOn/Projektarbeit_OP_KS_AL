@@ -94,6 +94,12 @@ def get_program_by_id(programm_id: int) -> ProgrammDC | None:
     sql = "SELECT * FROM programm WHERE programm_id = :id;"
     return execute_select_dc(sql, ProgrammDC, {"id": programm_id})
 
+def get_program_step_by_program_id(programm_id: int) -> list[ProgrammschrittDC] | None:
+    """Gibt ein einzelnes Programm anhand seiner ID zurück."""
+    
+    sql = "SELECT * FROM programmschritt WHERE programm_id = :id order by schritt_id, reihenfolge;"
+    return execute_select_dc_list(sql, ProgrammschrittDC, {"id": programm_id})
+
 # ---------------------------------------------------------------------------
 # Hilfsfunktionen
 # ---------------------------------------------------------------------------

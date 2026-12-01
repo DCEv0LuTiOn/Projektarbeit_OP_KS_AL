@@ -2,6 +2,8 @@ from datetime import datetime
 import database
 from pathlib import Path
 from flask import Flask, render_template, request, redirect
+from servo.servo_programm_start import ProgrammStart
+from database import *
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -42,6 +44,10 @@ def index():
             system_status["fehler"] = False
             system_status["fehler_text"] = "Kein Fehler"
             print(f"Start gedrückt! Programm-ID: {programm_id}, Zyklen: {zyklen}, Endlos: {endlos}")
+            programm_start = ProgrammStart()
+
+
+            programm_start.programmausführen(database.get_program_step_by_program_id(int(programm_id)))
 
         elif button == "stop":
             system_status["laeuft"] = False
