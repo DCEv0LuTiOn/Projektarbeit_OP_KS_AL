@@ -87,7 +87,8 @@ class AX12AServo:
             self._port_handler, self._id, self._ADDR_GOAL_POSITION, position
         )
         if result != COMM_SUCCESS or error != 0:
-            print(f"[Servo {self._id}] Fehler beim Anfahren von Position {position}.")
+            err_msg = self._packet_handler.getRxPacketError(error) if error != 0 else self._packet_handler.getTxRxResult(result)
+            print(f"[Servo {self._id}] Fehler beim Anfahren von Position {position}: {err_msg}")
             return False
 
         print(f"==> Servo {self._id} -> Position {position} (Speed: {speed})")
