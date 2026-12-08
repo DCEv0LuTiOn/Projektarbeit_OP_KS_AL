@@ -81,13 +81,13 @@ class DynamixelBus:
         for servo in self._servos.values():
             servo.wait_until_stopped(timeout=timeout)
 
-    def disconnect(self, wait_for_servos: bool = True):
-        """Trennt die Bus-Verbindung sauber und schaltet das Drehmoment ab."""
+    def disconnect(self, wait_for_servos: bool = True, disable_torque: bool = True):
+        """Trennt die Bus-Verbindung sauber und schaltet optional das Drehmoment ab."""
         if wait_for_servos and self.is_connected:
             print("Warte auf Abschluss aller Servo-Bewegungen...")
             self.wait_until_all_stopped()
 
-        if self.is_connected:
+        if self.is_connected and disable_torque:
             for servo in self._servos.values():
                 servo.disable_torque()
             

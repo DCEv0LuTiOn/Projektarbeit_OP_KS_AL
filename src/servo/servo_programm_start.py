@@ -23,6 +23,6 @@ class ProgrammStart:
         except KeyboardInterrupt:
             print("Beende das Programm...")
         finally:
-            self.bus.disconnect(wait_for_servos=True)
-            # Trenne die Verbindung und schalte das Drehmoment ab
+            self.bus.disconnect(wait_for_servos=True, disable_torque=False)
+            # Trenne die Verbindung, aber lasse das Drehmoment (Haltemoment) aktiv
 
