@@ -1,75 +1,65 @@
-TESTPLAN – ROBOTIS-PI STEUERUNG
-Erster Entwurf
-
-Wichtige Funktionen und Priorisierung
-Priorität 1: Servo sicher ansteuern
-Priorität 2: Start eines Programms verhindern, wenn bereits ein Programm läuft
-Priorität 3: Programme aus der Datenbank korrekt ausführen
-Priorität 4: Verbindung zum Servo-Bus und Not-Aus
-Priorität 5: Bedienoberfläche und Statusanzeige
-Priorität 6: Kamera-/Bilderkennung
-
-Testfälle
-
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Testfall                 | Eingabe / Aktion          | Erwartetes Ergebnis              | Begründung                    |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Servo mit gültigen       | Position 500 und          | Servo fährt auf Position 500;    | Prüft die zentrale            |
-| Werten ansteuern         | Geschwindigkeit 200       | die Funktion meldet Erfolg       | Steuerungsfunktion im         |
-| (Normalfall)             | übergeben                 |                                  | typischen Betrieb             |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Servo mit Wert 0         | Position 0 und            | Werte werden akzeptiert und      | Prüft die untere Grenze; beim |
-| ansteuern (Grenzfall)    | Geschwindigkeit 0        | unverändert übertragen; Position  | AX-12A bedeutet               |
-|                          | übergeben                 | 0 ist eine gültige Randposition  | Geschwindigkeit 0 maximale    |
-|                          |                           |                                  | Geschwindigkeit               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Servo mit zu kleinem     | Position oder             | Werte werden auf den Bereich 0   | Prüft den zulässigen          |
-| oder zu großem Wert      | Geschwindigkeit -1 und    | bis 1023 begrenzt oder klar      | Wertebereich und schützt vor  |
-| ansteuern (Grenzfall)    | danach 1024 übergeben     | abgewiesen; kein ungültiger Wert | fehlerhaften                  |
-|                          |                           | wird an den Servo gesendet       | Bewegungsbefehlen             |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Falscher Datentyp am     | Text wie "links" statt    | Eingabe wird abgewiesen; es wird | Ein falscher Datentyp darf    |
-| Servo (Fehleingabe)      | einer Zahl übergeben      | kein Bewegungsbefehl gesendet    | keine unerwartete Bewegung    |
-|                          |                           | und der Fehler ist erkennbar     | oder einen unbemerkten        |
-|                          |                           |                                  | Programmabbruch auslösen      |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Fließkommazahl am Servo  | Position 250.7 übergeben  | Wert wird nach einer             | Servowerte sind ganzzahlig;   |
-| (Grenz-/Fehlerfall)      |                           | festgelegten Regel               | die Umwandlung muss eindeutig |
-|                          |                           | gerundet/umgewandelt oder als    | sein                          |
-|                          |                           | ungültig abgewiesen              |                               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Programm starten,        | Ein Programm starten und  | Das zweite Programm startet      | Verhindert überlappende       |
-| während bereits eines    | währenddessen ein zweites | nicht; das erste läuft           | Bewegungsabläufe und          |
-| läuft (Sonderfall)       | Programm auswählen und    | unverändert weiter und die       | widersprüchliche              |
-|                          | starten                   | Oberfläche zeigt einen           | Servo-Befehle                 |
-|                          |                           | verständlichen Hinweis           |                               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Programm aus der         | Programm mit mehreren     | Alle gespeicherten Schritte      | Prüft den Ablauf von der      |
-| Datenbank korrekt        | Schritten und             | werden dem richtigen Servo in    | Datenbank bis zur Bewegung    |
-| abspielen (Normalfall)   | unterschiedlichen         | der festgelegten Reihenfolge     |                               |
-|                          | Reihenfolgen auswählen    | übergeben                        |                               |
-|                          | und starten               |                                  |                               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Unvollständiges oder     | Programm ohne             | Keine Servo-Bewegung;            | Verhindert unerwartete        |
-| unbekanntes Programm     | Programmschritte oder     | verständliche Fehlermeldung;     | Bewegungen bei fehlerhaften   |
-| starten (Sonderfall)     | eine nicht vorhandene     | Anwendung bleibt bedienbar       | oder fehlenden Daten          |
-|                          | Programm-ID starten       |                                  |                               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Verbindung zum Servo-Bus | Mit angeschlossenem Servo | Mit Verbindung wird der Befehl   | Kommunikationsfehler sind für |
-| vorhanden / nicht        | starten, Verbindung       | ausgeführt; ohne Verbindung wird | die Hardwaresteuerung         |
-| vorhanden (Fehlerfall)   | trennen und erneut        | der Fehler gemeldet und es       | kritisch                      |
-|                          | starten                   | erfolgt keine unkontrollierte    |                               |
-|                          |                           | Bewegung                         |                               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Not-Aus während einer    | Programm starten und      | Bewegung wird gestoppt; der      | Prüft eine                    |
-| Bewegung betätigen       | während der Bewegung den  | Systemstatus zeigt den Stopp     | sicherheitskritische Funktion |
-| (Sonderfall)             | Not-Aus betätigen         | bzw. Fehler an                   | in einer realistischen        |
-|                          |                           |                                  | Situation                     |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-| Weboberfläche bei leerer | Anwendung ohne Programme, | Seite wird ohne Absturz          | Prüft einen möglichen leeren  |
-| Datenbank öffnen         | Durchläufe und Logs       | angezeigt und weist verständlich | Startzustand                  |
-| (Grenzfall)              | öffnen                    | auf fehlende Einträge hin        |                               |
-+--------------------------+---------------------------+----------------------------------+-------------------------------+
-
-Hinweis zur Durchführung
-Hardwaretests mit Servos nur in einem sicheren Aufbau und mit freiem Bewegungsraum durchführen. Bei Grenzwerten vorher prüfen, ob der Servo mechanisch gefahrlos fahren kann. Für jeden Test Ergebnis und bestanden/nicht bestanden notieren. Die erwarteten Ergebnisse sind Testanforderungen und müssen praktisch überprüft werden.
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Integration     | Testfall             | Eingabe / Aktion       | Erwartetes Ergebnis          | Begründung             |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Servo ↔ Bus     | Gültige Servowerte   | Position 500;          | Servo fährt auf Position     | Prüft die normale,     |
+|                 |                      | Geschwindigkeit 200    | 500; Befehl wird als         | zentrale               |
+|                 |                      |                        | erfolgreich bestätigt        | Servosteuerung         |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Servo ↔ Bus     | Werte an den Grenzen | Position 0 und 1023;   | Alle Werte werden            | Prüft die gültigen     |
+|                 |                      | Geschwindigkeit 0 und  | unverändert akzeptiert und   | Minimal- und           |
+|                 |                      | 1023                   | übertragen                   | Maximalwerte           |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Servo ↔ Bus     | Werte außerhalb des  | Position und           | -1 wird auf 0 und 1024 auf   | Verhindert ungültige   |
+|                 | Bereichs             | Geschwindigkeit        | 1023 begrenzt; nur gültige   | Servo-Befehle          |
+|                 |                      | jeweils -1 sowie 1024  | Werte werden gesendet        |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Web ↔ Servo     | Text statt Zahl      | Position als "links"   | Eingabe wird verständlich    | Verhindert unerwartete |
+|                 |                      | eingeben               | abgewiesen; kein             | Bewegung und unklare   |
+|                 |                      |                        | Bewegungsbefehl wird         | Programmabbrüche       |
+|                 |                      |                        | gesendet                     |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Web ↔ Servo     | Dezimalzahl eingeben | Position 250.7         | Eingabe wird als ungültig    | Servopositionen müssen |
+|                 |                      | eingeben               | abgewiesen; kein             | ganzzahlig sein        |
+|                 |                      |                        | Bewegungsbefehl wird         |                        |
+|                 |                      |                        | gesendet                     |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Web ↔ Programm  | Zweites Programm     | Programm A starten;    | Programm B startet nicht; A  | Verhindert             |
+|                 | starten              | währenddessen Programm | läuft weiter und ein Hinweis | überlappende           |
+|                 |                      | B starten              | wird angezeigt               | Bewegungsabläufe       |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Datenbank ↔ Bus | Programmschritte     | Programm mit mehreren  | Alle Schritte werden dem     | Prüft die Integration  |
+|                 | ausführen            | Schritten und          | richtigen Servo in           | von Datenbank, Ablauf  |
+|                 |                      | Reihenfolgen starten   | gespeicherter Reihenfolge    | und Hardware           |
+|                 |                      |                        | gesendet                     |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Web ↔ Programm  | Programm ohne        | Start drücken, ohne    | Start wird abgewiesen;       | Verhindert einen       |
+|                 | Auswahl              | ein Programm           | Hinweis zur Programmauswahl  | Fehler durch fehlende  |
+|                 |                      | auszuwählen            | wird angezeigt; keine        | Eingaben               |
+|                 |                      |                        | Bewegung                     |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Datenbank ↔     | Programm ohne        | Ein gespeichertes      | Keine Bewegung; Meldung:     | Verhindert einen       |
+| Programm        | Schritte             | Programm ohne Schritte | Programm enthält keine       | scheinbar              |
+|                 |                      | starten                | Schritte                     | erfolgreichen Leerlauf |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Datenbank ↔     | Unbekannte Programm- | Programm-ID verwenden, | Keine Bewegung; Meldung:     | Prüft den Umgang mit   |
+| Programm        | ID                   | die nicht in der       | Programm wurde nicht         | ungültigen             |
+|                 |                      | Datenbank existiert    | gefunden                     | Datenbankreferenzen    |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Steuerung ↔ Bus | Bus-Verbindung fehlt | Servo-Bus trennen und  | Start wird abgebrochen;      | Verhindert falsche     |
+|                 |                      | ein Programm starten   | Verbindungsfehler wird       | Erfolgsmeldungen und   |
+|                 |                      |                        | angezeigt; keine Bewegung    | unkontrollierte        |
+|                 |                      |                        |                              | Befehle                |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Not-Aus ↔ Bus   | Not-Aus während      | Programm starten und   | Bewegung stoppt; Status      | Prüft die              |
+|                 | Bewegung             | während der Bewegung   | zeigt Not-Aus; kein weiterer | sicherheitskritische   |
+|                 |                      | Not-Aus betätigen      | Schritt wird gesendet        | Stoppfunktion          |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Datenbank ↔ Web | Datenbank ist leer   | Weboberfläche ohne     | Seite bleibt nutzbar und     | Prüft einen möglichen  |
+|                 |                      | Programme, Durchläufe  | zeigt verständlich an, dass  | leeren Startzustand    |
+|                 |                      | und Logs öffnen        | keine Einträge vorliegen     |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
+| Kamera ↔ KI     | Bekanntes Testbild   | Beschriftetes Bild     | Erkanntes Label stimmt mit   | Prüft Kamera,          |
+|                 | klassifizieren       | eines bekannten        | dem Testbild überein;        | Bildvorbereitung und   |
+|                 |                      | Objekts aufnehmen      | Konfidenz liegt zwischen 0   | Klassifikator zusammen |
+|                 |                      |                        | und 1                        |                        |
++-----------------+----------------------+------------------------+------------------------------+------------------------+
