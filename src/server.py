@@ -22,11 +22,11 @@ system_status = {
     "fehler_text": "Kein Fehler"
 }
 
-# Merkt sich das aktuell laufende Programm-Objekt, damit der Stop-Button darauf zugreifen kann
+# Merkt sich das aktuell laufende Programm-Objekt, damit Stop und Not-Aus darauf zugreifen können
 aktuelles_programm = None
 
 
-def programm_im_hintergrund(programm_name: str, schritte: list):
+def programm_im_hintergrund(programm_name: str, schritte: list, zyklen: int = 1, endlos: bool = False):
     """
     Führt die Programmschritte in einem eigenen Thread aus,
     damit die Weboberfläche währenddessen bedienbar bleibt (z. B. für Stop).
@@ -34,7 +34,7 @@ def programm_im_hintergrund(programm_name: str, schritte: list):
     global aktuelles_programm
     try:
         aktuelles_programm = ProgrammStart()
-        aktuelles_programm.programmausführen(schritte)
+        aktuelles_programm.programmausführen(schritte, zyklen=zyklen, endlos=endlos)
 
         # Je nachdem ob das Programm gestoppt wurde oder normal durchlief, passenden Log-Eintrag schreiben
         if aktuelles_programm.gestoppt:
@@ -85,8 +85,14 @@ def index():
                     LogeintragDC(typ="WARNUNG", nachricht="Start abgelehnt: Kein Programm ausgewählt.")
                 )
             else:
-                zyklen = request.form.get("programm_zyklen")
-                endlos = request.form.get("endless")
+                # Zyklen und Endlosschleife aus dem Formular auslesen
+                zyklen_text = request.form.get("programm_zyklen")
+                if zyklen_text and zyklen_text.isdigit() and int(zyklen_text) >= 1:
+                    zyklen = int(zyklen_text)
+                else:
+                    zyklen = 1
+
+                endlos = request.form.get("endless") is not None
 
                 # Systemstatus auf "läuft" setzen und alte Fehler zurücksetzen
                 system_status["laeuft"] = True
@@ -96,15 +102,16 @@ def index():
                 programm_name = ausgewaehlt.name if ausgewaehlt else f"ID {programm_id}"
                 schritte = database.get_program_step_by_program_id(int(programm_id))
 
-                print(f"Start gedrückt! Programm-ID: {programm_id}, Zyklen: {zyklen}, Endlos: {endlos}")
+                modus_text = "Endlosschleife" if endlos else f"{zyklen} Zyklus/Zyklen"
+                print(f"Start gedrückt! Programm-ID: {programm_id}, Modus: {modus_text}")
                 database.create_Log_message(
-                    LogeintragDC(typ="INFO", nachricht=f"Programm '{programm_name}' gestartet.")
+                    LogeintragDC(typ="INFO", nachricht=f"Programm '{programm_name}' gestartet ({modus_text}).")
                 )
 
                 # Programm im Hintergrund-Thread starten, damit die Seite nicht blockiert
                 thread = threading.Thread(
                     target=programm_im_hintergrund,
-                    args=(programm_name, schritte),
+                    args=(programm_name, schritte, zyklen, endlos),
                     daemon=True
                 )
                 thread.start()
