@@ -5,7 +5,7 @@ from dynamixel_sdk import *
 # ==============================================================================
 # KONFIGURATION
 # ==============================================================================
-DEVICENAME       = 'COM12'    # Windows: 'COM3' etc. | Linux/Pi: '/dev/ttyUSB0'
+DEVICENAME       = 'COM6'    # Windows: 'COM3' etc. | Linux/Pi: '/dev/ttyUSB0'
 BAUDRATE         = 1000000   # Kommunikationsgeschwindigkeit (1 Mbps für AX-12A)
 PROTOCOL_VERSION = 1.0       # AX-12A nutzt Protokoll 1.0
 
@@ -15,7 +15,7 @@ PROTOCOL_VERSION = 1.0       # AX-12A nutzt Protokoll 1.0
 
 # Die neue ID, die der Servo erhalten soll (1 bis 252).
 # Werkseinstellung: 1
-CONF_NEW_ID          = 2 
+CONF_NEW_ID          = 1
 
 # Antwort-Verzögerung in Mikrosekunden (Wert * 2 us). 
 # 0 = schnellste Kommunikation (empfohlen für U2D2 Adapter).

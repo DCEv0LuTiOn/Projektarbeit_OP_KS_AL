@@ -1,7 +1,8 @@
 import os
 from dynamixel_sdk import *
 
-DEVICENAME       = 'COM12'    # Anpassen!
+#DEVICENAME       = 'COM12'    # Anpassen!
+DEVICENAME       = 'COM6'    # Anpassen!
 BAUDRATE         = 1000000
 PROTOCOL_VERSION = 1.0
 
