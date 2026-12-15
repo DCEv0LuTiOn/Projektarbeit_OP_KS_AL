@@ -1,66 +1,158 @@
+import threading
 import database
 from pathlib import Path
 from flask import Flask, render_template, request, redirect
 from servo.servo_programm_start import ProgrammStart
 from database import *
 
+# Basisverzeichnis von server.py bestimmen (damit templates/ und static/ immer gefunden werden)
 BASE_DIR = Path(__file__).resolve().parent
 
+# Flask-App initialisieren
 app = Flask(
     __name__,
     template_folder=BASE_DIR / "templates",
     static_folder=BASE_DIR / "static"
 )
 
-# Einfacher Zwischenspeicher für den aktuellen Systemzustand
+# Einfacher Zwischenspeicher für den aktuellen Systemzustand (wird in index.html angezeigt)
 system_status = {
     "laeuft": False,
     "fehler": False,
     "fehler_text": "Kein Fehler"
 }
 
+# Merkt sich das aktuell laufende Programm-Objekt, damit der Stop-Button darauf zugreifen kann
+aktuelles_programm = None
+
+
+def programm_im_hintergrund(programm_name: str, schritte: list):
+    """
+    Führt die Programmschritte in einem eigenen Thread aus,
+    damit die Weboberfläche währenddessen bedienbar bleibt (z. B. für Stop).
+    """
+    global aktuelles_programm
+    try:
+        aktuelles_programm = ProgrammStart()
+        aktuelles_programm.programmausführen(schritte)
+
+        # Je nachdem ob das Programm gestoppt wurde oder normal durchlief, passenden Log-Eintrag schreiben
+        if aktuelles_programm.gestoppt:
+            database.create_Log_message(
+                LogeintragDC(typ="WARNUNG", nachricht=f"Programm '{programm_name}' wurde gestoppt.")
+            )
+        else:
+            database.create_Log_message(
+                LogeintragDC(typ="INFO", nachricht=f"Programm '{programm_name}' abgeschlossen.")
+            )
+    except Exception as e:
+        # Fehler im Status speichern und ins Log schreiben
+        system_status["fehler"] = True
+        system_status["fehler_text"] = str(e)
+        database.create_Log_message(
+            LogeintragDC(typ="FEHLER", nachricht=f"Fehler bei '{programm_name}': {e}")
+        )
+    finally:
+        # Status am Ende immer sauber zurücksetzen
+        system_status["laeuft"] = False
+        aktuelles_programm = None
+
+
+# Hauptroute der Weboberfläche
 @app.route("/", methods=["GET", "POST"])
 def index():
-    # Daten für die rechte Spalte aus der Datenbank holen
-    alle_programme = database.get_all_programs()
-    durchlaeufe = database.get_letzte_durchlaeufe()
-    logs = database.get_letzte_logs()
-
-
-    # Für das Dropdown menü bei der Programmauswahl 
+    # Ausgewähltes Programm für das Dropdown-Menü
     ausgewaehlt = None
+
     if request.method == "POST":
+        # Ausgewählte Programm-ID aus dem Formular holen
         programm_id = request.form.get("programm_id")
         if programm_id:
             ausgewaehlt = database.get_program_by_id(int(programm_id))
 
-        # FÜr starten und beenden des Programmes mit dem Status 
+        # Prüfen, ob Start oder Stop geklickt wurde
         button = request.form.get("start_stop")
+
         if button == "start":
-            zyklen = request.form.get("programm_zyklen")
-            endlos = request.form.get("endless")
-            system_status["laeuft"] = True
-            system_status["fehler"] = False
-            system_status["fehler_text"] = "Kein Fehler"
-            print(f"Start gedrückt! Programm-ID: {programm_id}, Zyklen: {zyklen}, Endlos: {endlos}")
-            programm_start = ProgrammStart()
+            # Verhindern, dass ein zweites Programm gestartet wird, während schon eines läuft
+            if system_status["laeuft"]:
+                database.create_Log_message(
+                    LogeintragDC(typ="WARNUNG", nachricht="Start abgelehnt: Es läuft bereits ein Programm.")
+                )
+            # Verhindern, dass ohne ausgewähltes Programm gestartet wird
+            elif not programm_id:
+                database.create_Log_message(
+                    LogeintragDC(typ="WARNUNG", nachricht="Start abgelehnt: Kein Programm ausgewählt.")
+                )
+            else:
+                zyklen = request.form.get("programm_zyklen")
+                endlos = request.form.get("endless")
 
+                # Systemstatus auf "läuft" setzen und alte Fehler zurücksetzen
+                system_status["laeuft"] = True
+                system_status["fehler"] = False
+                system_status["fehler_text"] = "Kein Fehler"
 
-            programm_start.programmausführen(database.get_program_step_by_program_id(int(programm_id)))
+                programm_name = ausgewaehlt.name if ausgewaehlt else f"ID {programm_id}"
+                schritte = database.get_program_step_by_program_id(int(programm_id))
+
+                print(f"Start gedrückt! Programm-ID: {programm_id}, Zyklen: {zyklen}, Endlos: {endlos}")
+                database.create_Log_message(
+                    LogeintragDC(typ="INFO", nachricht=f"Programm '{programm_name}' gestartet.")
+                )
+
+                # Programm im Hintergrund-Thread starten, damit die Seite nicht blockiert
+                thread = threading.Thread(
+                    target=programm_im_hintergrund,
+                    args=(programm_name, schritte),
+                    daemon=True
+                )
+                thread.start()
 
         elif button == "stop":
-            system_status["laeuft"] = False
             print("Stop Button wurde geklickt!")
+            # Falls gerade ein Programm läuft, das Stop-Signal setzen
+            if aktuelles_programm is not None:
+                aktuelles_programm.stoppen()
 
-    return render_template("index.html", programme=alle_programme, ausgewaehlt=ausgewaehlt, status=system_status, durchlaeufe=durchlaeufe, logs=logs)
+            system_status["laeuft"] = False
+            database.create_Log_message(
+                LogeintragDC(typ="WARNUNG", nachricht="Stop-Button wurde gedrückt.")
+            )
+
+    # Daten für Dropdown und rechte Spalte NACH dem POST aus der Datenbank holen,
+    # damit neue Log-Einträge sofort auf der Seite sichtbar sind
+    alle_programme = database.get_all_programs()
+    durchlaeufe = database.get_letzte_durchlaeufe()
+    logs = database.get_letzte_logs()
+
+    return render_template(
+        "index.html",
+        programme=alle_programme,
+        ausgewaehlt=ausgewaehlt,
+        status=system_status,
+        durchlaeufe=durchlaeufe,
+        logs=logs
+    )
+
 
 # Route und Funktion für den Not-Aus
 @app.route("/not-aus", methods=["POST"])
 def not_aus():
     print("Not-Aus wurde betätigt")
+    if aktuelles_programm is not None:
+        aktuelles_programm.stoppen()
+
+    system_status["laeuft"] = False
+    system_status["fehler"] = True
+    system_status["fehler_text"] = "Not-Aus ausgelöst!"
+    database.create_Log_message(
+        LogeintragDC(typ="FEHLER", nachricht="Not-Aus wurde betätigt!")
+    )
     return redirect("/")
 
-# Route und Funktion für die häufigen Programme
+
+# Route und Funktion für die häufigen Programme (Schnellstart-Buttons)
 @app.route("/haufige-programme", methods=["POST"])
 def bhaufige_programme():
     butten = request.form.get("programe_butten")
@@ -74,6 +166,7 @@ def bhaufige_programme():
     elif butten == "p4":
         print("Button P4 wurde geklickt")
     return redirect("/")
+
 
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=5000, debug=True)
